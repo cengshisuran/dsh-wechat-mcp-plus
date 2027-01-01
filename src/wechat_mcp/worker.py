@@ -27,6 +27,7 @@ sys.stdout = sys.stderr
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from wechat_mcp import plus  # noqa: E402
 from wechat_mcp.messages import clean as _clean  # noqa: E402
 from wechat_mcp.messages import fmt_time, normalize_message, to_int  # noqa: E402
 
@@ -200,6 +201,10 @@ COMMANDS = {
     "send_text": cmd_send_text,
     "send_file": cmd_send_file,
     "send_image": cmd_send_image,
+    # Plus：追加的只读命令，实现全部在 plus.py，上面原版命令不动
+    "plus_list_chats": plus.cmd_plus_list_chats,
+    "plus_read_messages": plus.cmd_plus_read_messages,
+    "plus_wait_messages": plus.cmd_plus_wait_messages,
 }
 
 

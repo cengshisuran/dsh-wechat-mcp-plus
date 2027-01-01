@@ -137,6 +137,129 @@ def wechat_send_image(to: str, path: str, verify: bool | None = None) -> str:
     return _send("send_image", to, path=path)
 
 
+# ============================================================ Plus 追加工具
+# 原版以上六个工具保持原样；下面三个是追加的新接口（实现见 plus.py / worker 的 plus_* 命令）。
+
+
+def _plus_int(value, lo: int, hi: int, default: int) -> int:
+    try:
+        n = int(value)
+    except (TypeError, ValueError):
+        n = default
+    return max(lo, min(n, hi))
+
+
+def _plus_float(value, lo: float, hi: float, default: float) -> float:
+    try:
+        f = float(value)
+    except (TypeError, ValueError):
+        f = default
+    return max(lo, min(f, hi))
+
+
+def _plus_filter_params(sender, contains, since_ts) -> dict:
+    params: dict = {}
+    if sender and sender.strip():
+        params["sender"] = sender.strip()
+    if contains:
+        params["contains"] = contains
+    if since_ts is not None and since_ts != "":
+        params["since_ts"] = int(since_ts)
+    return params
+
+
+@mcp.tool(
+    description=(
+        "列出最近会话（真实会话标题 title、摘要、未读数、最后时间）。title 取库里联系人的备注/昵称（群聊为群名），"
+        "用于确认目标会话的准确名字；limit 1-100，默认 20。返回 {count, chats[{title, username, summary, unread, last_time, ts}]}。"
+        "这是追加接口；原版 wechat_list_sessions 的行为不变。"
+    )
+)
+def wechat_list_chats(limit: int = 20) -> str:
+    try:
+        result = run("plus_list_chats", limit=_plus_int(limit, 1, 100, 20))
+    except BridgeError as e:
+        return _fail(e.code, str(e))
+    return _ok(result.get("data", {}))
+
+
+@mcp.tool(
+    description=(
+        "按会话名读取最近消息（最多 50 条），只读本地消息库、不切换微信窗口，按时间正序返回，过滤在服务端完成、只回传命中的消息。"
+        "chat=会话名（用 wechat_list_chats 确认真实群名/备注）；limit=1-50，默认 20；"
+        "sender=发送者显示名，完全相等；contains=正文包含的子串，区分大小写（如 \"@昵称\"）；"
+        "since_ts=Unix 时间戳（秒），只保留 ts>=该值的消息。命中超过 limit 取最新 N 条。"
+        "返回 {chat, count, messages[{id, type, type_label, text, sender, is_self, time, ts}]}，群消息正文已去掉 wxid 前缀。"
+    )
+)
+def wechat_read_messages(
+    chat: str,
+    limit: int = 20,
+    sender: str | None = None,
+    contains: str | None = None,
+    since_ts: int | None = None,
+) -> str:
+    if not (chat or "").strip():
+        return _fail("bad_argument", "chat 不能为空")
+    try:
+        params = _plus_filter_params(sender, contains, since_ts)
+    except (TypeError, ValueError):
+        return _fail("bad_argument", "since_ts 必须是 Unix 时间戳（整数秒）")
+    try:
+        result = run(
+            "plus_read_messages", chat=chat.strip(), limit=_plus_int(limit, 1, 50, 20), **params
+        )
+    except BridgeError as e:
+        return _fail(e.code, str(e), "用 wechat_list_chats 确认会话名")
+    return _ok(result.get("data", {}))
+
+
+@mcp.tool(
+    description=(
+        "等待指定会话里符合条件的消息，拿到第一批匹配就返回（也可只回看、不回等）。"
+        "chat=会话名（用 wechat_list_chats 确认真实群名/备注）；sender=发送者显示名，完全相等；"
+        "contains=正文包含的子串，区分大小写（如 \"@昵称\"）；"
+        "since_ts=Unix 时间戳（秒）：给了就先回看该时间及之后已存在的消息，没有匹配再继续等新消息；不给则只等调用之后到达的新消息。"
+        "timeout_sec=最多等几秒（1-300，默认 60）；poll_sec=轮询间隔秒（0.3-10，默认 1）；limit=1-50 默认 20，取最新 N 条。"
+        "等待期间占用微信操作锁，其他微信工具要排队。返回 {ok, chat, found, timed_out, messages, waited_ms, elapsed_ms}。"
+    )
+)
+def wechat_wait_messages(
+    chat: str,
+    sender: str | None = None,
+    contains: str | None = None,
+    since_ts: int | None = None,
+    timeout_sec: float = 60,
+    poll_sec: float = 1.0,
+    limit: int = 20,
+) -> str:
+    if not (chat or "").strip():
+        return _fail("bad_argument", "chat 不能为空")
+    try:
+        params = _plus_filter_params(sender, contains, since_ts)
+    except (TypeError, ValueError):
+        return _fail("bad_argument", "since_ts 必须是 Unix 时间戳（整数秒）")
+    timeout = _plus_float(timeout_sec, 1.0, 300.0, 60.0)
+    interval = _plus_float(poll_sec, 0.3, 10.0, 1.0)
+    try:
+        result = run(
+            "plus_wait_messages",
+            timeout=timeout + 45,
+            chat=chat.strip(),
+            timeout_sec=timeout,
+            poll_sec=interval,
+            limit=_plus_int(limit, 1, 50, 20),
+            **params,
+        )
+    except BridgeError as e:
+        hint = "用 wechat_list_chats 确认会话名；等待期间不要操作微信窗口"
+        return _fail(e.code, str(e), hint)
+    data = result.get("data", {})
+    data["ok"] = True
+    data["elapsed_ms"] = result.get("elapsed_ms")
+    return _ok(data)
+
+
 def main() -> None:
     # 协议流走 stdout，业务日志一律 stderr
     print("[dsh-wechat] mcp server starting (stdio)", file=sys.stderr)
