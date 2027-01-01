@@ -65,7 +65,9 @@ def _wechat_client_info() -> dict:
 
 def _wx():
     import wechatauto as w
+    from wechat_mcp import wechatauto_compat
 
+    wechatauto_compat.install()
     return w, w.WeChat()
 
 
