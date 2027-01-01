@@ -166,6 +166,14 @@ dsh-wechat-mcp/
 └─ tests/test_offline.py
 ```
 
+## 扩展与业务流程
+
+本仓库在原版基础上追加了以下内容（只增不改原接口）：
+
+- `PLUS.md`：追加的三个只读工具 `wechat_list_chats` / `wechat_read_messages` / `wechat_wait_messages` 的说明（按会话名直接读本地库、服务端过滤，不切微信窗口）。
+- `src/wechat_mcp/wechatauto_compat.py`：适配微信新版聊天输入区（`RedesignChatInputView`）的运行时补丁，使 `wechat_send_text` 在新版输入区可用；旧版界面不受影响。
+- `flow/`：找书业务流程脚本——`wechat_flow.py`（单本，拿到下载链接即返回）与 `book_batch.py`（按书单批量找书并即时下载 txt），用法见 `flow/README.md`。
+
 ## License
 
 MIT。底层 `wechatauto-replica` 为其作者版权，遵循其自身许可。
