@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "WeChat MCP Plus",
+    "description": "Independent controller for local Windows WeChat MCP. Mount this package's /preset component inside the chosen preset; this installation targets kb only. No global WeChat tools are registered. Lists chats, filters and waits for messages locally, and sends allowlisted text, images and files. Set pythonPath to a prepared Python executable with mcp and wechatauto-replica; empty uses LOCALAPPDATA/dsh-wechat314/venv/Scripts/python.exe. No automatic environment downloads. Requires your logged-in desktop WeChat; the compatibility patch was tested with WeChat 4.2.2.16 and may need updates. Sending occupies the foreground and clipboard, is allowlisted, and carries account risk. Disabling removes the preset connection without disabling its other tools. Does not modify OpenClaw or make extra model requests."
+  }
+}

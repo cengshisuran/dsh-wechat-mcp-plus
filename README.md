@@ -57,22 +57,24 @@ pwsh -File scripts\setup.ps1
 
 前置条件：Windows 10/11、Python 3.10+、微信桌面客户端已登录。
 
-## 接入 DSH
+## 作为独立 DSH 插件安装
 
-在 `~/.dsh/mcp.json` 的 `mcpServers` 下加一段（路径按实际填写）：
+本仓库现在也是 DSH bundle：包名 `@suranxl/dsh-wechat-mcp-plus`，插件列表显示「微信 MCP Plus」，支持 DSH `^0.4.0-rc.2`。可使用 DSH 插件管理器安装本地仓库目录或本 GitHub 仓库。私有仓库需要当前机器有 GitHub 访问权限；上传仓库不等于发布到社区市场目录。
 
-```json
-{
-  "mcpServers": {
-    "wechat": {
-      "command": "C:\\Users\\<你>\\AppData\\Local\\dsh-wechat\\venv\\Scripts\\python.exe",
-      "args": ["D:\\Code\\Project\\未知\\dsh-plugins\\dsh-wechat-mcp\\run_server.py"]
-    }
-  }
-}
+插件安装后只提供独立开关，不会向所有预设注册微信工具。在需要使用的预设声明 `config.plugins` 中挂载：
+
+```yaml
+- id: wechat-mcp-plus-preset
+  name: '@suranxl/dsh-wechat-mcp-plus/preset'
 ```
 
-改完需要重启 DSH 才会加载。任何兼容 MCP 的客户端（Claude Desktop、Cherry Studio 等）都可以用同样这段配置。
+本机部署只挂库管 `kb`。不要同时保留旧的 `@deepseek-ai/dsh-mcp-client` 直连条目，否则会占用同一 `wechat_plus` 工具命名空间。预设组件拒绝直接挂到 Host；未启用独立开关时不启动 MCP，也不阻塞预设其余功能。
+
+在独立插件配置中设置 `pythonPath` 为已安装本仓库 Python 依赖的解释器绝对路径。留空默认使用 `%LOCALAPPDATA%\dsh-wechat314\venv\Scripts\python.exe`；如果用上面的 `setup.ps1` 创建了 `dsh-wechat` 环境，需要显式设置对应路径。不会自动下载 Python 或安装依赖。
+
+关闭独立插件会撤销预设组件使用的服务并卸载 MCP 子插件；重新开启可恢复。软件包移除后，应同时移除预设里的 `/preset` 声明，避免留下无法导入的包引用。已有会话可能保留原预设版本；新增或替换预设声明后请用新会话验收。原生 MCP 启动方式 `python run_server.py` 保持兼容，其他 MCP 客户端仍可直接使用。
+
+本包包含英文/中文名称、说明与图标，详情使用本 README，不声明额外图片预览。发送受白名单限制，会抢占前台和剪贴板；底层热激活实现可能修改微信进程状态，不应将上游“不改进程内存”的旧说明当作安全保证。只操作本人账号及设备。
 
 ---
 

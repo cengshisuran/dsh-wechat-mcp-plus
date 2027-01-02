@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "微信 MCP Plus",
+    "description": "本机 Windows 微信 MCP 的独立开关。安装后在目标预设的 config.plugins 中挂载本包 /preset 组件；本机仅挂库管（kb），不会自动给其他预设添加工具。可列会话、服务端过滤读取和等待消息，以及向白名单发送文本、图片和文件。配置 pythonPath 为已安装 mcp 与 wechatauto-replica 的 Python 绝对路径；留空使用 LOCALAPPDATA/dsh-wechat314/venv/Scripts/python.exe，不自动下载环境。需本人微信已登录；兼容补丁曾在微信 4.2.2.16 验证，升级可能失效。发送会占用前台与剪贴板、受白名单及账号风控限制。关闭本插件会撤销预设中的微信接入，不关闭库管其他工具；不会修改 OpenClaw。仅在本机读取微信，不额外请求模型。"
+  }
+}

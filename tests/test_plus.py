@@ -236,8 +236,9 @@ class TestWorkerCommands(unittest.TestCase):
         )
 
     def test_read_messages_requires_chat_key(self):
-        with self.assertRaises(KeyError):
-            plus.cmd_plus_read_messages({"limit": 5})
+        with mock.patch.object(plus, "_wx", return_value=(None, FakeWx(FakeDB()))):
+            with self.assertRaises(KeyError):
+                plus.cmd_plus_read_messages({"limit": 5})
 
     def test_wait_returns_existing_match_when_since_given(self):
         data = [_m("1", "旧的", "客服A", 100), _m("2", "@云容 在的", "客服A", 105)]

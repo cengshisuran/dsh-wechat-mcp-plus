@@ -1,0 +1,5 @@
+- insert:
+    - id: wechat-mcp-plus
+      name: '@suranxl/dsh-wechat-mcp-plus'
+      config:
+        pythonPath: ''
